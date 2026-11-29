@@ -110,19 +110,28 @@ public sealed class WaterProductTests(TestHost host)
         var order = await Ok(await admin.PostAsJsonAsync("/api/orders", new CreateWaterOrderRequest(id, "BUCKET_18_9L", "DELIVERY", 1, Key())));
         var orderId = order.GetProperty("id").GetGuid();
 
-        async Task<JsonElement> Holdings(HttpClient viewer)
+        async Task<JsonElement> Delivery(HttpClient viewer)
         {
             var orders = await viewer.GetFromJsonAsync<JsonElement[]>($"/api/orders?memberId={id}");
-            return Assert.Single(orders!).GetProperty("memberHoldings");
+            return Assert.Single(orders!);
         }
         async Task Move(string type, int issued, int returned) =>
             await Ok(await admin.PostAsJsonAsync("/api/containers/movements", new RegisterContainerMovementRequest(id, type, issued, returned, null, Key())));
 
-        Assert.Empty((await Holdings(courier)).EnumerateArray());
+        var initial = await Delivery(courier);
+        Assert.Empty(initial.GetProperty("memberHoldings").EnumerateArray());
+        Assert.Equal(0m, initial.GetProperty("memberDepositShortfall").GetDecimal());
         await Move("BUCKET", 2, 0);
         await Move(smallBucket, 3, 0);
         await Move("BAG", 1, 0);
-        var pending = (await Holdings(courier)).EnumerateArray().ToDictionary(h => h.GetProperty("containerType").GetString()!);
+        var open = await Delivery(courier);
+        var summaries = await admin.GetFromJsonAsync<JsonElement[]>($"/api/members/{id}/deposit-summary");
+        var required = summaries![0].GetProperty("pool").GetProperty("required").GetDecimal();
+        Assert.True(required > 60);
+        Assert.Equal(required, open.GetProperty("memberDepositShortfall").GetDecimal());
+        await Ok(await admin.PostAsJsonAsync("/api/deposits/collect", new CollectDepositRequest(id, null, 0, "CASH", Key(), required - 60)));
+        Assert.Equal(60m, (await Delivery(courier)).GetProperty("memberDepositShortfall").GetDecimal());
+        var pending = open.GetProperty("memberHoldings").EnumerateArray().ToDictionary(h => h.GetProperty("containerType").GetString()!);
         Assert.Equal(3, pending.Count);
         Assert.Equal(2, pending["BUCKET"].GetProperty("quantity").GetInt32());
         Assert.Equal(3, pending[smallBucket].GetProperty("quantity").GetInt32());
@@ -132,14 +141,20 @@ public sealed class WaterProductTests(TestHost host)
 
         await Ok(await courier.PostAsync($"/api/orders/{orderId}/accept", null));
         await Move(smallBucket, 0, 3);
-        var dispatched = (await Holdings(courier)).EnumerateArray().ToArray();
+        var accepted = await Delivery(courier);
+        Assert.Equal(0m, accepted.GetProperty("memberDepositShortfall").GetDecimal());
+        var dispatched = accepted.GetProperty("memberHoldings").EnumerateArray().ToArray();
         Assert.Equal(2, dispatched.Length);
         Assert.DoesNotContain(dispatched, h => h.GetProperty("containerType").GetString() == smallBucket);
         using var memberClient = host.CreateClient();
         await TestHost.CompleteFirstLogin(memberClient, phone, member.GetProperty("temporaryPassword").GetString()!, TestHost.Password);
-        Assert.Equal(JsonValueKind.Null, (await Holdings(memberClient)).ValueKind);
+        var memberView = await Delivery(memberClient);
+        Assert.Equal(JsonValueKind.Null, memberView.GetProperty("memberHoldings").ValueKind);
+        Assert.Equal(JsonValueKind.Null, memberView.GetProperty("memberDepositShortfall").ValueKind);
         await Ok(await courier.PostAsJsonAsync($"/api/orders/{orderId}/fulfill", new FulfillWaterOrderRequest(1, 1, 1)));
-        Assert.Equal(JsonValueKind.Null, (await Holdings(courier)).ValueKind);
+        var completed = await Delivery(courier);
+        Assert.Equal(JsonValueKind.Null, completed.GetProperty("memberHoldings").ValueKind);
+        Assert.Equal(JsonValueKind.Null, completed.GetProperty("memberDepositShortfall").ValueKind);
     }
 
     [Fact]

@@ -8,3 +8,5 @@ export { MemberPicker, PayButtons, ReasonChips, parseYuan, sameYuan, usePickedMe
 
 export { MemberDamageBreakdown, MemberDamageReviews } from './damage-reviews';
 export { OpeningDialog } from './opening';
+
+export { MemberSearchList, MemberIdentity } from './member-search';

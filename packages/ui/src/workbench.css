@@ -1,23 +1,20 @@
 /* 员工手机端工作台：员工端页面和管理端「移动端配置」手机预览共用。由使用方显式引入。 */
 .h5-scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:76px}
 .h5-page{display:none}.h5-page.active{display:block}
-.h5-hero{background:var(--grad-card);color:#fff;padding:12px 18px 46px;border-radius:0 0 26px 26px;position:relative;overflow:hidden}
-.h5-hero:after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%)}
-.h5-status{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
-.h5-greeting small{display:block;color:rgba(255,255,255,.8);font-size:12px;letter-spacing:.8px}
-.h5-greeting h2{margin:3px 0 0;font-size:20px;letter-spacing:.5px}
-.hero-bell{border:0;background:rgba(255,255,255,.15);color:#fff;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;position:relative}
-.hero-bell .dot{position:absolute;right:7px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--orange-500)}
-.shift-card{margin-top:12px;display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.14);font-size:12px;color:#fff;position:relative;z-index:1}
-.shift-card em{font-style:normal;color:var(--brand-100);font-weight:600;letter-spacing:1px}
+.h5-hero{padding:22px 20px 36px;background:var(--brand-700);color:white}
+.h5-status{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.h5-greeting h2{margin:0;font-size:1.5rem;line-height:1.25;overflow-wrap:anywhere}
+.h5-greeting small{display:block;margin-top:4px;color:#dcf3ee;font-size:.83rem}
+.hero-bell{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:white}
+.hero-bell .dot{position:absolute;right:10px;top:10px;width:7px;height:7px;border-radius:50%;background:#ffbf70}
 .h5-body{padding:14px 16px}
-.h5-body.overlap{margin-top:-32px;position:relative;z-index:2}
+.h5-body.overlap{margin-top:-28px;position:relative;z-index:2}
 .h5-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 15px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
 .work-numbers{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
 .work-number b{display:block;font-family:var(--font-num);font-size:22px;color:var(--ink)}
 .work-number small{color:var(--muted);font-size:12px}
 .h5-section-head{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 8px}
-.h5-section-head h3{margin:0;font-size:14.5px;color:var(--ink)}
+.h5-section-head h3{margin:0;font-size:1.06rem;color:var(--ink)}
 .h5-section-head a,.h5-section-head span{font-size:12px;color:var(--muted)}
 .quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .quick-item{border:1px solid var(--line-soft);background:var(--bg);border-radius:13px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink);transition:.15s}
@@ -42,6 +39,8 @@
 .h5-order-holdings dl{display:grid;gap:3px;margin:4px 0 0;color:var(--text)}
 .h5-order-holdings dt{min-width:0;overflow-wrap:anywhere}
 .h5-order-holdings dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.h5-order-deposit{margin-top:5px;font-variant-numeric:tabular-nums}
+.h5-order-deposit .owing{color:var(--gold-600)}
 .h5-order-foot{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding-top:10px;border-top:1px solid var(--line-soft)}
 .h5-order-foot small{color:var(--muted);font-size:12px;font-family:var(--font-num)}
 .h5-bottom{position:absolute;left:0;right:0;bottom:0;height:64px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;z-index:20}
@@ -52,7 +51,7 @@
 
 /* 新增：功能色、配置预览高亮、空状态、今日经营与店里桶袋卡片 */
 .quick-icon.blue{background:var(--blue-50);color:var(--blue-500)}
-.h5-section-head .link{border:0;background:none;padding:0;font-size:12px;color:var(--muted);cursor:pointer}
+.h5-section-head .link{min-height:44px;min-width:44px;border:0;background:none;padding:0;font-size:12px;color:var(--muted);cursor:pointer}
 .h5-section-head .link:hover{color:var(--brand-600)}
 .wb-flash{animation:wb-flash 1.4s ease-out}
 @keyframes wb-flash{0%,35%{box-shadow:0 0 0 3px var(--brand-300);background:var(--brand-50)}100%{box-shadow:0 0 0 0 transparent}}

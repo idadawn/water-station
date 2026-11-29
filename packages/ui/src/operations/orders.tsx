@@ -4,13 +4,14 @@ import {
   type FulfillOrderRequest, type PayMethod, type WaterOrder,
 } from '@kunlun/shared';
 import { useAuth } from '../auth';
+import { MemberIdentity } from './member-search';
 import { Field, FormDialog, NumberInput, useToast } from '../feedback';
 import { useIdempotencyKey } from '../hooks';
 import {
   DEPOSIT_NOT_RECEIVED, EMPTY_HANDOVER, HandoverDeposit, depositGap, composeHandoverNote, damageFields, handoverProblem, paidOf, useConfirmDepositReceived, useDepositPositions,
   type HandoverChoice,
 } from '../ordering';
-import { PayOptions, useReviewSettings, waitsForReview, type PickerMember } from './common';
+import { PayButtons, PayOptions, useReviewSettings, waitsForReview, type PickerMember } from './common';
 
 /**
  * Delivery or pickup hand-over. Without an order it verifies a member's six-digit pickup code.
@@ -20,8 +21,8 @@ import { PayOptions, useReviewSettings, waitsForReview, type PickerMember } from
  * 每次都问有没有损坏的桶袋，有就选赔不赔，不赔要写原因；这些都记进水单和袋桶台账。
  * 收押金、损坏不赔付按审核开关等管理员批准：收的押金交付时照样算数，管理员核对到账后才入账。
  */
-export function FulfillDialog({ order, pickupMember, onClose, onDone }: { order?: WaterOrder; pickupMember?: PickerMember; onClose: () => void; onDone?: () => void | Promise<void> }) {
-  const { api, can } = useAuth();
+export function FulfillDialog({ order, pickupMember, onClose, onDone, onChooseMember }: { onChooseMember?: () => void; order?: WaterOrder; pickupMember?: PickerMember; onClose: () => void; onDone?: () => void | Promise<void> }) {
+  const { api, can, area } = useAuth();
   const toast = useToast();
   const key = useIdempotencyKey();
   const deposits = useDepositPositions(order?.memberId);
@@ -29,6 +30,7 @@ export function FulfillDialog({ order, pickupMember, onClose, onDone }: { order?
   const review = useReviewSettings();
   const [payMethod, setPayMethod] = useState<PayMethod>('WECHAT');
   const pickup = !order || order.fulfillMode === 'PICKUP';
+  const staffDelivery = !!order && !pickup && area === 'staff';
   const confirmedMember = pickup && order && pickupMember?.id === order.memberId ? pickupMember : undefined;
   const initial = order?.orderQty ?? 1;
   const [code, setCode] = useState('');
@@ -79,14 +81,24 @@ export function FulfillDialog({ order, pickupMember, onClose, onDone }: { order?
     toast(['交付成功，已按批次扣除水票', waiting.current > 0 && `押金 ¥${money(waiting.current)} 等管理员核对到账`, damageWaits && '损坏不赔付等管理员批准'].filter(Boolean).join('；'));
   };
   return (
-    <FormDialog title={pickup ? '自提核销' : '确认配送交付'} submitLabel={due > 0 && choice.pays !== null ? paid > 0 ? '收押金并交付' : '记欠押金并交付' : '确认交付并扣票'} onClose={onClose} onSubmit={submit}>
-      {confirmedMember && <p><b>取水会员　{confirmedMember.name}</b> · {confirmedMember.phone} · {confirmedMember.memberNo}</p>}
-      {order && <p>{order.orderNo}{!pickup && order.addressSnapshot?.address ? ` · ${order.addressSnapshot.address}` : ''}</p>}
+    <FormDialog className={staffDelivery ? 'fulfill-sheet staff-delivery-sheet' : 'fulfill-sheet'} extraActions={onChooseMember && <button type="button" className="btn" onClick={onChooseMember}>按会员查找</button>}
+      title={onChooseMember ? '凭取水码核销' : pickup ? '自提核销' : '确认配送交付'} submitLabel={due > 0 && choice.pays !== null ? paid > 0 ? '收押金并交付' : '记欠押金并交付' : '确认交付并扣票'} onClose={onClose} onSubmit={submit}>
+      {confirmedMember && (area === 'staff'
+        ? <section className="staff-fulfill-member" aria-label="取水会员"><MemberIdentity member={confirmedMember} /></section>
+        : <p><b>取水会员　{confirmedMember.name}</b> · {confirmedMember.phone} · {confirmedMember.memberNo}</p>)}
+      {staffDelivery && <div className="staff-delivery-destination">
+        <small>{order.orderNo}</small>
+        <strong>{order.addressSnapshot?.address || '未设置配送地址'}</strong>
+        {order.addressSnapshot?.contactName && <span>{order.addressSnapshot.contactName}</span>}
+        {order.addressSnapshot?.contactPhone && <a href={`tel:${order.addressSnapshot.contactPhone}`}>{order.addressSnapshot.contactPhone}</a>}
+      </div>}
+      {order && !staffDelivery && <p>{order.orderNo}{!pickup && order.addressSnapshot?.address ? ` · ${order.addressSnapshot.address}` : ''}</p>}
       {order && container && (
         <p className="fulfill-container">
           <b>{order.productSnapshot?.waterLabel || waterFallbackLabel(order.waterType)} · 配套{containerKind(container) === 'BAG' ? '水袋' : '桶'}</b>
           <small>{position ? `押金 ¥${money(position.unitDeposit)}/个`
             : deposits.error ? `押金核对失败：${deposits.error}` : `正在核对会员手里的${unit}和押金…`}</small>
+          {staffDelivery && deposits.error && <button type="button" className="btn sm" onClick={deposits.reload}>重新核对押金</button>}
         </p>
       )}
       {order?.remark && <p className="membership-note">备注：{order.remark}</p>}
@@ -103,7 +115,10 @@ export function FulfillDialog({ order, pickupMember, onClose, onDone }: { order?
       {container && position && (
         <HandoverDeposit id="fulfill" type={container} position={position} fullOut={actual} emptyIn={emptyIn} value={choice} onChange={setChoice} collected={collected.current}
           depositReviewed={waitsForReview(review, 'deposit')} damageReviewed={waitsForReview(review, 'damage')}
-          payMethod={<select className="select" aria-label="押金收款方式" value={payMethod} onChange={e => setPayMethod(e.target.value as PayMethod)}><PayOptions /></select>} />
+          payMethod={staffDelivery ? <div className="staff-delivery-payment">
+            <b id="deliveryPaymentLabel">押金收款方式</b>
+            <PayButtons labelledBy="deliveryPaymentLabel" value={payMethod} onChange={setPayMethod} />
+          </div> : <select className="select" aria-label="押金收款方式" value={payMethod} onChange={e => setPayMethod(e.target.value as PayMethod)}><PayOptions /></select>} />
       )}
     </FormDialog>
   );

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { KUNLUN_BRAND, KUNLUN_PERMISSIONS as P, ROLE_LABELS, containerKind, containerLabel, isActiveOrder, money, shortDateTime, ticketGroups, type ContainerSummaryItem, type MobileFeature, type StaffRole, type WaterOrder } from '@kunlun/shared';
 import {
   AccessoryCheckout, AccessorySettlement, ChangePasswordDialog, CounterOrder, Icon, SearchInput, MatchedDeliveryContacts, OrderCard, StockEditDialog, StockQuickDialog, WorkbenchHome, useAuth, useDialogs, useRun,
@@ -10,20 +11,32 @@ import { useStaffOperations } from './operations';
 export interface StaffPageProps { go: (page: string) => void }
 
 function StaffOrder({ order }: { order: WaterOrder }) {
-  const { members,refresh } = useStaffData();
-  const dialogs=useDialogs();
-  const sale=order.accessorySale;
+  const { members, refresh } = useStaffData();
+  const dialogs = useDialogs();
   const { can } = useAuth();
   const ops = useStaffOperations();
+  const run = useRun();
+  const [accepting, setAccepting] = useState(false);
+  const sale = order.accessorySale;
   const title = members.find(m => m.id === order.memberId)?.name || order.addressSnapshot?.contactName || '会员';
-  const accept = order.status === 'PENDING' && order.fulfillMode === 'DELIVERY' && can(P.OrderAccept);
+  const pendingDelivery = order.status === 'PENDING' && order.fulfillMode === 'DELIVERY';
+  const canFulfill = isActiveOrder(order) && can(P.OrderFulfill);
+  const acceptOnly = run(async () => {
+    if (accepting) return;
+    setAccepting(true);
+    try { await ops.accept(order); } finally { setAccepting(false); }
+  });
+  const deliverLabel = order.fulfillMode === 'PICKUP' ? '核销自提' : pendingDelivery ? '接单并交付' : '确认交付';
   return (
     <OrderCard order={order} title={title} showContact actions={<>
-      {sale?.status==='PENDING' && (can(P.AccessorySell) || can(P.OrderFulfill) || can(P.OrderAccept)) && <button type="button" className="btn sm" onClick={()=>dialogs.open(close=><AccessorySettlement sale={sale} action="collect" onClose={close} onDone={refresh}/>)}>收配件款 ¥{money(sale.amount)}</button>}
-      {isActiveOrder(order) && <>
-      {accept && <button type="button" className="btn sm" onClick={() => ops.accept(order)}>接单</button>}
-      {can(P.OrderFulfill) && <button type="button" className="btn primary sm" onClick={() => ops.fulfill(order)}>{order.fulfillMode === 'PICKUP' ? '核销自提' : '确认交付'}</button>}
-    </>}</>} />
+      {sale?.status === 'PENDING' && (can(P.AccessorySell) || can(P.OrderFulfill) || can(P.OrderAccept)) &&
+        <button type="button" className="btn sm" onClick={() => dialogs.open(close => <AccessorySettlement sale={sale} action="collect" onClose={close} onDone={refresh} />)}>收配件款 ¥{money(sale.amount)}</button>}
+      {pendingDelivery && can(P.OrderAccept) &&
+        <button type="button" className={canFulfill ? 'btn sm' : 'btn primary sm'} disabled={accepting} onClick={acceptOnly}>
+          {accepting ? '接单中…' : canFulfill ? '仅接单' : '接单'}
+        </button>}
+      {canFulfill && <button type="button" className="btn primary sm" disabled={accepting} onClick={() => ops.fulfill(order)}>{deliverLabel}</button>}
+    </>} />
   );
 }
 

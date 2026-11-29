@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from '@kunlun/ui';
+import './shell.css';
 
 /** The Android shell supplies the installed APK version and handles this link natively. */
 export function AndroidAppVersion() {
@@ -34,7 +35,7 @@ export function H5Shell({ title, tabs, active, page, onNavigate, overlay, childr
             <div className="h5-page active">{children}</div>
           </div>
           {overlay}
-          <nav className="h5-bottom">
+          <nav className="h5-bottom" aria-label="底部导航">
             {tabs.map(tab => (
               <button key={tab.page} type="button" className={`h5-nav${tab.page === active ? ' active' : ''}`} aria-current={tab.page === active ? 'page' : undefined} onClick={() => onNavigate(tab.page)}>
                 <Icon name={tab.icon} />{tab.label}

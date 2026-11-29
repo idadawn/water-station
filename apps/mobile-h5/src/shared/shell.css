@@ -1,0 +1,3 @@
+/* Keep scroll gestures within the page or its open sheet. */
+html { overscroll-behavior-y: none; }
+.h5-scroll, .sheet-body { overscroll-behavior-y: contain; }

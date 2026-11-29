@@ -169,6 +169,8 @@ export interface OrderProductSnapshot {
 export interface WaterOrder {
   /** Current holdings on an active staff delivery. An empty list means the member holds no containers. */
   memberHoldings?: ContainerHolding[] | null;
+  /** Current deposit owed before this delivery. Available to the same staff as memberHoldings. */
+  memberDepositShortfall?: number | null;
   accessorySale?: Pick<AccessorySale,'id'|'saleNo'|'items'|'amount'|'status'|'payMethod'> | null;
   id: string;
   orderNo: string;
