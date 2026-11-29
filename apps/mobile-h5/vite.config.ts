@@ -6,6 +6,11 @@ const api = process.env.KUNLUN_API_PROXY ?? 'http://127.0.0.1:5188';
 
 export default defineConfig({
   plugins: [react(), cleanRoutes(['member', 'staff'])],
+  define: {
+    'import.meta.env.VITE_VIEWPORT_LIMITS': JSON.stringify(
+      process.env.KUNLUN_IOS_STAFF === '1' ? ',minimum-scale=1,maximum-scale=1,user-scalable=no' : '',
+    ),
+  },
   // Workspace packages import React from source; pre-bundle it once so the first dev load never mixes two copies.
   resolve: { dedupe: ['react', 'react-dom'] },
   optimizeDeps: { include: ['react', 'react/jsx-dev-runtime', 'react-dom/client', 'react-router-dom'] },
