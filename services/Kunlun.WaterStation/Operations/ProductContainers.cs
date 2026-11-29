@@ -6,11 +6,11 @@ namespace Kunlun.WaterStation.Operations;
 /// <summary>One reusable-container account per water product. Legacy container_type fields carry this account's ID, not its physical kind.</summary>
 public static class ProductContainers
 {
-    public static string JsonOf(string member) => $"""
+    public static string JsonOf(string owner, string memberIdColumn = "id") => $"""
         COALESCE((SELECT jsonb_agg(jsonb_build_object('containerType',h.container_type,'name',p.name,'containerKind',p.container_type,'quantity',h.quantity) ORDER BY p.created_at,p.water_type)
           FROM plugin_kunlun_waterstation.member_container_holdings h
           JOIN plugin_kunlun_waterstation.water_products p ON p.tenant_id=h.tenant_id AND p.container_id=h.container_type
-          WHERE h.tenant_id={member}.tenant_id AND h.member_id={member}.id AND h.quantity>0),'[]'::jsonb)::text
+          WHERE h.tenant_id={owner}.tenant_id AND h.member_id={owner}.{memberIdColumn} AND h.quantity>0),'[]'::jsonb)::text
         """;
 
     public static bool ValidId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Z0-9_]{1,16}$");

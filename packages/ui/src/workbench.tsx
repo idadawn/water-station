@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   KUNLUN_BRAND, containerLabel, isActiveOrder, mobileLayout, money, orderStatusLabel, waterFallbackLabel,
-  type ContainerSummaryItem, type MobileFeature, type MobileFeatureKey, type OverviewReport, type WaterOrder,
+  type ContainerHolding, type ContainerSummaryItem, type MobileFeature, type MobileFeatureKey, type OverviewReport, type WaterOrder,
 } from '@kunlun/shared';
 import { accessoryStatus } from './accessories';
 import { Icon, type IconName } from './icons';
@@ -35,6 +35,23 @@ export function WorkbenchTabBar({ tabs, active, onNavigate }: { tabs: WorkbenchT
   );
 }
 
+function OrderHoldings({ holdings }: { holdings: ContainerHolding[] }) {
+  const totals = { BUCKET: 0, BAG: 0 };
+  for (const h of holdings) totals[h.containerKind] += h.quantity;
+  const summary = [totals.BUCKET && `${totals.BUCKET} 桶`, totals.BAG && `${totals.BAG} 袋`].filter(Boolean).join('、');
+  return (
+    <section className="h5-order-holdings" aria-label="客户当前持有">
+      <div><b>客户当前持有</b>
+        {holdings.length === 0 && <span>暂无桶袋</span>}
+        {holdings.length > 1 && <span>合计 {summary}</span>}
+      </div>
+      {holdings.length > 0 && <dl>{holdings.map(h => (
+        <div key={h.containerType}><dt>{h.name}</dt><dd>{h.quantity} {h.containerKind === 'BAG' ? '袋' : '桶'}</dd></div>
+      ))}</dl>}
+    </section>
+  );
+}
+
 /**
  * H5 water order card. Staff see the delivery contact from the order's address snapshot; members see the code
  * they show at the store to collect a pending pickup.
@@ -60,6 +77,7 @@ export function OrderCard({ order, title, showContact = false, showPickupCode = 
       )}
       {order.accessorySale && <div className="h5-address">随单配件 · {order.accessorySale.items.map(i=>i.name+' × '+i.quantity+i.unit).join('、')} · ¥{money(order.accessorySale.amount)} · {accessoryStatus[order.accessorySale.status]}</div>}
       {order.remark && <div className="h5-address">备注：{order.remark}</div>}
+      {order.memberHoldings && <OrderHoldings holdings={order.memberHoldings} />}
       <div className="h5-order-foot">
         <small>{active ? `预占 ${order.reservedQty} 张` : `实取 ${order.actualQty || 0} 张`}</small>
         {showPickupCode && active && !delivery && order.pickupCode && <span className="h5-pickup-code">取水码<b>{order.pickupCode}</b></span>}
