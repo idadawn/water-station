@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  KUNLUN_BRAND, containerLabel, isActiveOrder, mobileLayout, money, orderStatusLabel, waterFallbackLabel,
+  containerLabel, isActiveOrder, mobileLayout, money, orderStatusLabel, waterFallbackLabel,
   type ContainerHolding, type ContainerSummaryItem, type MobileFeature, type MobileFeatureKey, type OverviewReport, type WaterOrder,
 } from '@kunlun/shared';
 import { accessoryStatus } from './accessories';
@@ -35,7 +35,7 @@ export function WorkbenchTabBar({ tabs, active, onNavigate }: { tabs: WorkbenchT
   );
 }
 
-function OrderHoldings({ holdings }: { holdings: ContainerHolding[] }) {
+function OrderHoldings({ holdings, shortfall }: { holdings: ContainerHolding[]; shortfall?: number | null }) {
   const totals = { BUCKET: 0, BAG: 0 };
   for (const h of holdings) totals[h.containerKind] += h.quantity;
   const summary = [totals.BUCKET && `${totals.BUCKET} 桶`, totals.BAG && `${totals.BAG} 袋`].filter(Boolean).join('、');
@@ -48,6 +48,7 @@ function OrderHoldings({ holdings }: { holdings: ContainerHolding[] }) {
       {holdings.length > 0 && <dl>{holdings.map(h => (
         <div key={h.containerType}><dt>{h.name}</dt><dd>{h.quantity} {h.containerKind === 'BAG' ? '袋' : '桶'}</dd></div>
       ))}</dl>}
+      {shortfall != null && <div className="h5-order-deposit"><b>当前欠押金</b><strong className={shortfall > 0 ? 'owing' : undefined}>¥{money(shortfall)}</strong></div>}
     </section>
   );
 }
@@ -77,7 +78,7 @@ export function OrderCard({ order, title, showContact = false, showPickupCode = 
       )}
       {order.accessorySale && <div className="h5-address">随单配件 · {order.accessorySale.items.map(i=>i.name+' × '+i.quantity+i.unit).join('、')} · ¥{money(order.accessorySale.amount)} · {accessoryStatus[order.accessorySale.status]}</div>}
       {order.remark && <div className="h5-address">备注：{order.remark}</div>}
-      {order.memberHoldings && <OrderHoldings holdings={order.memberHoldings} />}
+      {order.memberHoldings && <OrderHoldings holdings={order.memberHoldings} shortfall={order.memberDepositShortfall} />}
       <div className="h5-order-foot">
         <small>{active ? `预占 ${order.reservedQty} 张` : `实取 ${order.actualQty || 0} 张`}</small>
         {showPickupCode && active && !delivery && order.pickupCode && <span className="h5-pickup-code">取水码<b>{order.pickupCode}</b></span>}
@@ -135,14 +136,13 @@ export function WorkbenchHome({ features, data, onOpen, renderOrder, highlight, 
   return <>
     <div className="h5-hero">
       <div className="h5-status">
-        <div className="h5-greeting"><small>{KUNLUN_BRAND.signage}</small><h2>{data.name}，你好</h2></div>
+        <div className="h5-greeting"><h2>{data.name}</h2><small>员工编号 {data.account}</small></div>
         {ordersFeature && (
           <button type="button" className="hero-bell" aria-label="待办水单" onClick={() => onOpen(ordersFeature)}>
             <Icon name="bell" />{!!active?.length && <i className="dot" />}
           </button>
         )}
       </div>
-      <div className="shift-card"><span>当前账号：{data.account}</span><em>{KUNLUN_BRAND.slogan}</em></div>
     </div>
     <div className="h5-body overlap">
       {layout.features.length === 0 && (
@@ -161,7 +161,7 @@ export function WorkbenchHome({ features, data, onOpen, renderOrder, highlight, 
       )}
       {layout.has('overview') && <OverviewCard overview={data.overview} className={flash('overview')} />}
       {layout.shortcuts.length > 0 && <>
-        <div className="h5-section-head"><h3>快捷办理</h3><span>先选会员 · 独立记账</span></div>
+        <div className="h5-section-head"><h3>快捷办理</h3></div>
         <div className="h5-card">
           <div className="quick-grid">
             {layout.shortcuts.map(f => (

@@ -46,11 +46,11 @@ export function useStaffOperations() {
     rechargeFor: (member: MemberProfile) => dialogs.open(close => <RechargeDialog memberId={member.id} onClose={close} onDone={refresh} />),
     fulfill: (order: WaterOrder) => run(() => dialogs.open(close => order.fulfillMode === 'PICKUP'
       ? <StaffPickupDialog order={order} onClose={close} /> : <FulfillDialog order={order} onClose={close} onDone={refresh} />))(),
-    accept: (order: WaterOrder) => run(async () => {
+    accept: async (order: WaterOrder) => {
       await api.acceptOrder(order.id);
       await refresh();
       toast(`已接单：${order.orderNo}`);
-    })(),
+    },
     detail: (member: MemberProfile) => {
       data.setSelectedMemberId(member.id);
       void dialogs.open(close => <MemberDetailDialog member={member} onClose={close} />);

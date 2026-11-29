@@ -32,8 +32,8 @@ android {
         minSdk 26
         targetSdk 36
         manifestPlaceholders = [appLabel: '@string/app_name']
-        versionCode 10
-        versionName '1.2.7'
+        versionCode 11
+        versionName '1.2.8'
     }
     buildFeatures { buildConfig true }
     signingConfigs {

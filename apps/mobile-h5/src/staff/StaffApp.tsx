@@ -15,6 +15,26 @@ const PAGES: Record<string, ComponentType<StaffPageProps>> = {
 const OPEN_PAGES = new Set(['home', 'profile']);
 
 export function StaffApp() {
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const style = document.documentElement.style;
+    const update = () => {
+      if (viewport.scale === 1) {
+        style.setProperty('--staff-visible-height', `${viewport.height}px`);
+        style.setProperty('--staff-keyboard-inset', `${Math.max(0, window.innerHeight - viewport.offsetTop - viewport.height)}px`);
+      }
+    };
+    update();
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+      style.removeProperty('--staff-visible-height');
+      style.removeProperty('--staff-keyboard-inset');
+    };
+  }, []);
   return (
     <StaffDataProvider>
       <DialogProvider>

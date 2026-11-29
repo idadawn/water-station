@@ -1,7 +1,8 @@
 import { SearchInput } from '../search-input';
 import { useEffect, useState } from 'react';
 import { PAY_METHODS, deliveryContactLabel, type MemberProfile, type PayMethod, type ReviewSettings } from '@kunlun/shared';
-import { useApi } from '../auth';
+import { useApi, useAuth } from '../auth';
+import { StaffMemberField, useMemberResults } from './member-search';
 import { Dialog } from '../feedback';
 
 export type Done = () => void | Promise<void>;
@@ -63,7 +64,6 @@ export function UnavailableDialog({ title, message, onClose }: { title: string; 
 /** What a member picker needs to show a choice; search results carry the full profile. */
 export type PickerMember = Pick<MemberProfile, 'id' | 'name' | 'memberNo' | 'matchedAddresses'> & { phone?: string };
 
-const PICKER_RESULTS = 20;
 const memberLabel = (m: PickerMember) => [m.name, m.memberNo, m.phone, ...(m.matchedAddresses ?? []).map(deliveryContactLabel)].filter(Boolean).join(' · ');
 
 /**
@@ -87,36 +87,26 @@ export function usePickedMember(memberId?: string) {
  * Server-searched member choice: matches on name, phone, member number or delivery address, newest first. The chosen member stays
  * selected while later searches show other members; a search with a single match selects it.
  */
-export function MemberPicker({ id, value, onChange, disabled }: { id: string; value: PickerMember | null; onChange: (member: MemberProfile) => void; disabled?: boolean }) {
-  const api = useApi();
+export interface MemberPickerProps {
+  id: string;
+  value: PickerMember | null;
+  onChange: (member: MemberProfile) => void;
+  disabled?: boolean;
+}
+
+export function MemberPicker(props: MemberPickerProps) {
+  return useAuth().area === 'staff' ? <StaffMemberField {...props} /> : <DesktopMemberPicker {...props} />;
+}
+
+function DesktopMemberPicker({ id, value, onChange, disabled }: MemberPickerProps) {
   const [query, setQuery] = useState('');
-  const [result, setResult] = useState<{ q: string; rows: MemberProfile[]; total: number } | null>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let alive = true;
-    const q = query.trim();
-    const timer = window.setTimeout(() => {
-      // Disabled members cannot be served, so only active ones are offered.
-      api.membersPage({ q, status: 'ACTIVE', pageSize: PICKER_RESULTS })
-        .then(page => {
-          if (!alive) return;
-          setResult({ q, rows: page.rows, total: page.total }); setError('');
-          if (q && page.total === 1) onChange(page.rows[0]);
-        })
-        .catch(e => alive && setError(errorText(e)));
-    }, q ? 250 : 0);
-    return () => { alive = false; window.clearTimeout(timer); };
-    // onChange is a fresh closure on every render; searching again because of it would loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, query]);
-
+  const { result, error } = useMemberResults(query, 1, onChange);
   const rows = result?.rows ?? [];
   const options: PickerMember[] = value && !rows.some(m => m.id === value.id) ? [value, ...rows] : rows;
   const hint = error || (!result ? '正在加载会员…'
-    : result.total === 0 ? (result.q ? `没有找到「${result.q}」，请换个关键字（已停用的会员不列出）` : '暂无会员，请先建立会员档案')
-    : result.total > rows.length ? `共 ${result.total} 位${result.q ? '匹配' : '会员'}，显示最近 ${rows.length} 位；输入姓名、手机号、会员编号或地址缩小范围`
-    : result.q ? `找到 ${result.total} 位会员` : '');
+    : result.total === 0 ? (query.trim() ? `没有找到「${query.trim()}」，请换个关键字（已停用的会员不列出）` : '暂无会员，请先建立会员档案')
+    : result.total > rows.length ? `共 ${result.total} 位${query.trim() ? '匹配' : '会员'}，显示最近 ${rows.length} 位；输入姓名、手机号、会员编号或地址缩小范围`
+    : query.trim() ? `找到 ${result.total} 位会员` : '');
   return (
     <div className="member-picker">
       <SearchInput className="input" type="search" aria-label="搜索会员" placeholder="搜索姓名、手机号、会员编号或地址" value={query} disabled={disabled}

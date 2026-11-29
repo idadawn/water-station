@@ -275,13 +275,14 @@ public static class OrderEndpoints
 
             await using var conn = await db.OpenConnectionAsync(ct);
             var showHoldings = subjectType == "STAFF" && (user.HasClaim("perm", KunlunPermissions.OrderAccept) || user.HasClaim("perm", KunlunPermissions.OrderFulfill));
+            const string activeDelivery = "@showHoldings AND o.fulfill_mode='DELIVERY' AND o.status IN ('PENDING','DISPATCHED')";
             return await Paging.From(page, pageSize, legacyLimit: 50).Query(conn, $"""
                 o.id, o.order_no, o.member_id, o.water_type, o.fulfill_mode, o.order_qty, o.reserved_qty,
                 o.actual_qty, o.full_out_qty, o.empty_in_qty, o.pickup_code, o.address_snapshot,
                 o.status, o.diff_reason, o.cancel_reason, o.created_at, o.product_snapshot, o.remark, o.override_reason,
                 CASE WHEN s.id IS NOT NULL THEN json_build_object('id',s.id,'saleNo',s.sale_no,'items',s.items,'amount',s.amount,'status',s.status,'payMethod',s.pay_method)::text END,
-                CASE WHEN @showHoldings AND o.fulfill_mode='DELIVERY' AND o.status IN ('PENDING','DISPATCHED')
-                     THEN {ProductContainers.JsonOf("o", "member_id")} END
+                CASE WHEN {activeDelivery} THEN {ProductContainers.JsonOf("o", "member_id")} END,
+                CASE WHEN {activeDelivery} THEN {DepositPool.OrderShortfall} END
                 """, """
                 plugin_kunlun_waterstation.water_orders o
                 LEFT JOIN plugin_kunlun_waterstation.accessory_sales s ON s.order_id=o.id AND s.tenant_id=o.tenant_id
@@ -330,7 +331,8 @@ public static class OrderEndpoints
                 remark = r.IsDBNull(17) ? null : r.GetString(17),
                 accessorySale = r.IsDBNull(19) ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(r.GetString(19)),
                 overrideReason = r.IsDBNull(18) ? null : r.GetString(18),
-                memberHoldings = r.IsDBNull(20) ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(r.GetString(20))
+                memberHoldings = r.IsDBNull(20) ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(r.GetString(20)),
+                memberDepositShortfall = r.IsDBNull(21) ? (decimal?)null : r.GetDecimal(21)
             }, ct);
         }).RequireAuthorization();
 

@@ -5,6 +5,7 @@ import { Logo } from './icons';
 import { loginStorage, tokenExpired } from './login-storage';
 
 export interface AuthContextValue {
+  area: AppArea;
   api: KunlunApi;
   user: CurrentUser;
   /** UI hint only; the server re-checks every permission. */
@@ -125,6 +126,7 @@ export function AuthGate({ area, apiBaseUrl = '', loginFooter, children }: { are
 
   const value = useMemo<AuthContextValue | null>(() => user && {
     api,
+    area,
     user,
     can: permission => user.subjectType === 'STAFF' && user.permissions.includes(permission),
     endSession,
@@ -134,7 +136,7 @@ export function AuthGate({ area, apiBaseUrl = '', loginFooter, children }: { are
       catch (e) { if (!(e instanceof ApiError && e.status === 401) && api.token) { toast('退出失败，请重试：' + (e instanceof Error ? e.message : e), 'error'); return; } }
       endSession();
     },
-  }, [api, endSession, refreshUser, toast, user]);
+  }, [api, area, endSession, refreshUser, toast, user]);
 
   if (restoring) return <div className="login-gate" aria-busy="true"><p className="membership-note">正在恢复登录状态…</p></div>;
   if (restoreError) return <div className="login-gate"><div className="login-card">

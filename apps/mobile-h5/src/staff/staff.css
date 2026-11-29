@@ -65,3 +65,228 @@ button.m-stock-tile:active{transform:scale(.98);background:var(--brand-50)}
 .profile-features{display:flex;flex-wrap:wrap;gap:6px}
 .member-settlements{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
 .member-settlements header b{font-size:13.5px;color:var(--ink)}
+
+/* Use the system reading size as the base for staff forms on Apple devices. */
+@supports (font: -apple-system-body) {
+  html { font: -apple-system-body; }
+}
+.h5-navbar { justify-content: center; }
+.h5-navbar .h5-title { font-size: 1rem; letter-spacing: 0; }
+.mobile-top .btn, .h5-order-foot .btn, .field-search, .profile-row {
+  min-height: 44px;
+}
+.h5-order-foot { flex-wrap: wrap; gap: 8px; }
+.h5-order-foot .membership-actions { margin-inline-start: auto; }
+.h5-order-top small, .h5-order-foot small { overflow-wrap: anywhere; }
+.h5-order-deposit, .h5-order-holdings { font-size: .875rem; }
+.h5-nav { min-width: 0; color: #536476; }
+.h5-nav[aria-current="page"] { color: var(--brand-700); }
+.h5-section-head .link { color: var(--brand-700); }
+.field-search input, .membership-dialog :is(input.input, select.select, textarea.input) { font-size: max(16px, 1rem); }
+
+.membership-dialog {
+  --sheet-pad: clamp(16px, 4vw, 24px);
+  --sheet-height: calc(var(--staff-visible-height, 100dvh) - 12px);
+  position: fixed;
+  inset: auto 0 var(--staff-keyboard-inset, 0px);
+  width: min(100%, 38rem);
+  max-width: 100%;
+  max-height: var(--sheet-height);
+  margin: 0 auto;
+  padding: 0 var(--sheet-pad) max(12px, env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: #f4f6f8;
+}
+.membership-dialog::backdrop { background: rgb(10 23 30 / 35%); backdrop-filter: none; }
+.membership-dialog[open] { animation: staff-sheet-in 180ms ease-out; }
+@keyframes staff-sheet-in { from { opacity: 0; transform: translateY(16px); } }
+.membership-dialog > header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--sheet-pad)) 12px;
+  padding: 10px var(--sheet-pad) 8px;
+  border-bottom: 1px solid var(--line);
+  background: inherit;
+}
+.membership-dialog > header h2 { font-size: 1.3rem; line-height: 1.3; overflow-wrap: anywhere; }
+.membership-dialog > header > .btn {
+  flex: none;
+  padding: 0 4px;
+  min-width: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-700);
+  font-size: 1rem;
+}
+.membership-dialog button { min-width: 44px; min-height: 44px; }
+.membership-dialog :is(.input,.select) { min-height: 44px; }
+.membership-dialog footer .primary { height: auto; white-space: normal; padding-block: 9px; }
+.membership-dialog .membership-fields > label, .membership-dialog .fulfill-quantities label { font-size: .875rem; }
+.membership-dialog .membership-note { font-size: .83rem; }
+.membership-dialog .account-error:empty { display: none; }
+.fulfill-sheet[open], .fulfill-sheet form { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.fulfill-sheet > header, .fulfill-sheet footer, .fulfill-sheet .account-error { flex: none; }
+.fulfill-sheet .membership-fields { padding: 14px; border-radius: 14px; background: white; overflow: auto; overscroll-behavior: contain; }
+.fulfill-sheet .membership-fields > p { margin: 0; }
+.staff-fulfill-member { display: flex; align-items: center; gap: 12px; }
+.fulfill-sheet .account-error:not(:empty) { margin-top: 8px; }
+.fulfill-sheet .fulfill-quantities { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr)); }
+.fulfill-sheet footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.fulfill-sheet footer > button { flex: 1 1 auto; }
+
+.membership-dialog.staff-directory-sheet[open], .membership-dialog.staff-pickup-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.staff-directory-sheet[open] { height: min(42rem, var(--sheet-height)); container: member-directory / size; font-size: 1rem; }
+.staff-pickup-sheet[open] { max-height: var(--sheet-height); }
+.membership-dialog:is(.staff-directory-sheet,.staff-pickup-sheet) > header { flex: none; margin-bottom: 0; border: 0; }
+.staff-directory { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.staff-member-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 46px;
+  gap: 9px;
+  margin: 2px 0 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: #526171;
+  background: #e7ebee;
+}
+.staff-member-search:focus-within { outline: 2px solid var(--brand-700); outline-offset: 1px; }
+.staff-member-search input {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: max(16px, 1rem);
+}
+.staff-member-search input::placeholder { color: #526171; }
+.staff-directory-heading { display: flex; flex: none; align-items: baseline; justify-content: space-between; gap: 8px; padding: 15px 3px 7px; }
+.staff-directory-heading h3, .staff-pickup-body h3 { margin: 0; font-size: .87rem; color: #475665; }
+.staff-directory-heading span { font-size: .8rem; color: #526171; }
+.staff-directory-scroll, .staff-pickup-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; }
+.staff-member-list { margin: 0; padding: 0; list-style: none; border-radius: 15px; overflow: hidden; background: white; }
+.staff-member-list > li + li { position: relative; }
+.staff-member-list > li + li::before { content: ''; position: absolute; inset: 0 0 auto 61px; height: 1px; background: var(--line); pointer-events: none; }
+.staff-member-row {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  text-align: start;
+  background: white;
+  color: var(--ink);
+}
+.staff-member-row:active { background: #edf5f2; }
+.staff-member-row:focus-visible { outline: 2px solid var(--brand-700); outline-offset: -3px; }
+.staff-member-row[aria-current="true"] { background: var(--brand-50); }
+.staff-member-row > .icon { margin-inline-start: auto; color: #657582; }
+.staff-member-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e1f2ed;
+  color: #18584c;
+  font-size: min(1rem, 22px);
+  font-weight: 600;
+}
+.staff-member-identity { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.staff-member-identity strong { overflow-wrap: anywhere; font-size: 1rem; line-height: 1.35; }
+.staff-member-identity small { display: flex; flex-wrap: wrap; column-gap: .65em; color: #526171; font-size: .8rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.staff-member-field { border-radius: 14px; }
+.staff-member-paging { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; }
+.staff-change-member { flex: none; color: var(--brand-700); font-size: .875rem; }
+.staff-pickup-body { display: grid; gap: 8px; }
+.staff-pickup-body > h3 { margin-top: 9px; }
+.staff-pickup-empty, .staff-search-state { display: grid; justify-items: center; gap: 7px; padding: 24px 16px; text-align: center; }
+.staff-pickup-empty .icon, .staff-search-state .icon { color: var(--brand-700); }
+.staff-pickup-empty b, .staff-search-state b { font-size: 1rem; }
+.staff-pickup-empty p, .staff-search-state p { margin: 0; font-size: .875rem; color: #526171; }
+.membership-dialog:is(.staff-directory-sheet,.staff-pickup-sheet) > footer {
+  flex: none;
+  margin: 0 calc(-1 * var(--sheet-pad));
+  padding: 8px var(--sheet-pad) max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: white;
+}
+.staff-code-action {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 44px; gap: 8px; padding: 6px 12px;
+  color: var(--brand-700); background: var(--brand-50); border: 0; border-radius: 12px; font-size: 1rem; font-weight: 600;
+}
+/* Leave every result reachable when the keyboard and large system text share a short viewport. */
+@container member-directory (max-height: 14em) {
+  .staff-directory { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .staff-directory-scroll { overflow: visible; }
+}
+@media (min-width: 700px) and (min-height: 600px) {
+  .membership-dialog { inset: 0 0 var(--staff-keyboard-inset, 0px); margin: auto; border-radius: 22px; }
+}
+
+/* Delivery follows the desktop hand-over sequence, with a stationary submit action on phones. */
+.staff-delivery-sheet .membership-fields {
+  gap: 12px;
+  padding: 0 0 8px;
+  border-radius: 0;
+  background: transparent;
+}
+.staff-delivery-destination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px .7em;
+  color: var(--text);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.staff-delivery-destination > :is(small,strong) { width: 100%; }
+.staff-delivery-destination small { color: #526171; font-size: .8rem; }
+.staff-delivery-destination strong { color: var(--ink); font-size: 1.05rem; }
+.staff-delivery-destination a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-700);
+  font-variant-numeric: tabular-nums;
+}
+.staff-delivery-sheet .fulfill-container { padding: 10px 14px; background: white; }
+.staff-delivery-sheet .fulfill-container b { font-size: 1rem; }
+.staff-delivery-sheet .fulfill-container small { font-size: .84rem; }
+.staff-delivery-sheet .fulfill-quantities {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.6rem), 1fr));
+  gap: 8px;
+}
+.staff-delivery-sheet .fulfill-quantities .input { text-align: center; font-variant-numeric: tabular-nums; }
+.staff-delivery-sheet .deposit-row { flex-wrap: wrap; font-size: .94rem; }
+.staff-delivery-sheet .deposit-row > span { flex: 1 1 5.5em; }
+.staff-delivery-sheet .deposit-row > :is(b,strong) { max-width: 100%; overflow-wrap: anywhere; margin-inline-start: auto; text-align: end; }
+.staff-delivery-sheet .deposit-row b, .staff-delivery-sheet .handover-question > b { font-size: .94rem; }
+.staff-delivery-sheet .deposit-row strong { font-size: 1.12rem; }
+.staff-delivery-sheet .deposit-row small { font-size: .8rem; }
+.staff-delivery-sheet .deposit-row :is(input,select) { width: 100%; }
+.staff-delivery-sheet .seg-switch { max-width: 100%; }
+.staff-delivery-sheet .seg-switch button { height: auto; font-size: .9rem; }
+.staff-delivery-payment { display: grid; gap: 7px; padding-block: 10px; }
+.staff-delivery-payment .pay-buttons { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.staff-delivery-payment button { height: auto; font-size: .85rem; }

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Icon } from './icons';
 
 /** `'error'` swaps the check mark for a warning icon, so a failure never looks like it succeeded. */
@@ -79,6 +79,7 @@ export function Dialog({ title, onClose, children, footer, className = '', descr
   className?: string;
   description?: ReactNode;
 }) {
+  const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -90,9 +91,9 @@ export function Dialog({ title, onClose, children, footer, className = '', descr
     return () => dialog.removeEventListener('cancel', handleCancel);
   }, []);
   return (
-    <dialog ref={ref} className={`membership-dialog ${className}`.trim()}>
+    <dialog ref={ref} aria-labelledby={titleId} className={`membership-dialog ${className}`.trim()}>
       <header>
-        <div><h2>{title}</h2>{description && <p className="membership-note">{description}</p>}</div>
+        <div><h2 id={titleId}>{title}</h2>{description && <p className="membership-note">{description}</p>}</div>
         <button type="button" className="btn sm" onClick={onClose} aria-label="关闭">关闭</button>
       </header>
       {children}

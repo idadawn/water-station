@@ -31,8 +31,6 @@ struct StaffWebView: UIViewRepresentable {
             scripts.addUserScript(WKUserScript(source: "window.kunlunStaffReview = true;",
                                                injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
-        // The pages are laid out for phones: no pinch zoom, and no zoom when a small input gets focus.
-        scripts.addUserScript(WKUserScript(source: Self.fixedViewport, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         #if DEBUG
         scripts.addUserScript(WKUserScript(source: Self.consoleBridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         scripts.add(context.coordinator, name: "staffLog")
@@ -44,6 +42,8 @@ struct StaffWebView: UIViewRepresentable {
         webView.allowsLinkPreview = false
         webView.isOpaque = false
         webView.backgroundColor = UIColor(StaffPalette.background)
+        // Page content scrolls inside the H5 shell. Keep the surrounding tabs stationary at either edge.
+        webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         #if DEBUG
         webView.isInspectable = true
@@ -119,13 +119,6 @@ struct StaffWebView: UIViewRepresentable {
         static let webLog = Logger(subsystem: "cn.idalee.kunlun.staff", category: "web")
         #endif
     }
-
-    private static let fixedViewport = """
-    (function () {
-      var meta = document.querySelector('meta[name=viewport]');
-      if (meta) meta.setAttribute('content', 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no');
-    })();
-    """
 
     #if DEBUG
     /// Debug builds copy page errors and warnings to the system log (subsystem `cn.idalee.kunlun.staff`).
