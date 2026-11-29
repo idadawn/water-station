@@ -36,6 +36,12 @@
 .h5-product small{color:var(--muted);font-size:12px}
 .h5-address{display:flex;align-items:center;gap:6px;color:var(--text);font-size:12.5px;margin-top:9px}
 .h5-address .icon{width:15px;height:15px;color:var(--brand-500)}
+.h5-order-holdings{margin-top:10px;font-size:13px;color:var(--ink)}
+.h5-order-holdings div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.h5-order-holdings span{color:var(--muted)}
+.h5-order-holdings dl{display:grid;gap:3px;margin:4px 0 0;color:var(--text)}
+.h5-order-holdings dt{min-width:0;overflow-wrap:anywhere}
+.h5-order-holdings dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .h5-order-foot{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding-top:10px;border-top:1px solid var(--line-soft)}
 .h5-order-foot small{color:var(--muted);font-size:12px;font-family:var(--font-num)}
 .h5-bottom{position:absolute;left:0;right:0;bottom:0;height:64px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;z-index:20}

@@ -167,6 +167,8 @@ export interface OrderProductSnapshot {
 }
 
 export interface WaterOrder {
+  /** Current holdings on an active staff delivery. An empty list means the member holds no containers. */
+  memberHoldings?: ContainerHolding[] | null;
   accessorySale?: Pick<AccessorySale,'id'|'saleNo'|'items'|'amount'|'status'|'payMethod'> | null;
   id: string;
   orderNo: string;
@@ -766,8 +768,15 @@ export interface Paged<T> {
   pageSize: number;
 }
 
+export interface ContainerHolding {
+  containerType: ContainerType;
+  name: string;
+  containerKind: ContainerKind;
+  quantity: number;
+}
+
 export interface ContainerHoldingRow {
-  holdings: Array<{ containerType: ContainerType; name: string; containerKind: ContainerKind; quantity: number }>;
+  holdings: ContainerHolding[];
   id: string;
   memberNo: string;
   name: string;

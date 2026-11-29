@@ -274,11 +274,14 @@ public static class OrderEndpoints
             }
 
             await using var conn = await db.OpenConnectionAsync(ct);
-            return await Paging.From(page, pageSize, legacyLimit: 50).Query(conn, """
+            var showHoldings = subjectType == "STAFF" && (user.HasClaim("perm", KunlunPermissions.OrderAccept) || user.HasClaim("perm", KunlunPermissions.OrderFulfill));
+            return await Paging.From(page, pageSize, legacyLimit: 50).Query(conn, $"""
                 o.id, o.order_no, o.member_id, o.water_type, o.fulfill_mode, o.order_qty, o.reserved_qty,
                 o.actual_qty, o.full_out_qty, o.empty_in_qty, o.pickup_code, o.address_snapshot,
                 o.status, o.diff_reason, o.cancel_reason, o.created_at, o.product_snapshot, o.remark, o.override_reason,
-                CASE WHEN s.id IS NOT NULL THEN json_build_object('id',s.id,'saleNo',s.sale_no,'items',s.items,'amount',s.amount,'status',s.status,'payMethod',s.pay_method)::text END
+                CASE WHEN s.id IS NOT NULL THEN json_build_object('id',s.id,'saleNo',s.sale_no,'items',s.items,'amount',s.amount,'status',s.status,'payMethod',s.pay_method)::text END,
+                CASE WHEN @showHoldings AND o.fulfill_mode='DELIVERY' AND o.status IN ('PENDING','DISPATCHED')
+                     THEN {ProductContainers.JsonOf("o", "member_id")} END
                 """, """
                 plugin_kunlun_waterstation.water_orders o
                 LEFT JOIN plugin_kunlun_waterstation.accessory_sales s ON s.order_id=o.id AND s.tenant_id=o.tenant_id
@@ -297,6 +300,7 @@ public static class OrderEndpoints
                 """, "o.created_at DESC, o.id", p =>
             {
                 p.AddWithValue("tid", orderRepo.TenantId);
+                p.AddWithValue("showHoldings", showHoldings);
                 p.Add(new NpgsqlParameter("mid", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)filterMemberId ?? DBNull.Value });
                 p.Add(Paging.Text("st", status));
                 p.Add(Paging.Text("pcode", pickupCode));
@@ -325,7 +329,8 @@ public static class OrderEndpoints
                 productSnapshot = r.IsDBNull(16) ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(r.GetString(16)),
                 remark = r.IsDBNull(17) ? null : r.GetString(17),
                 accessorySale = r.IsDBNull(19) ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(r.GetString(19)),
-                overrideReason = r.IsDBNull(18) ? null : r.GetString(18)
+                overrideReason = r.IsDBNull(18) ? null : r.GetString(18),
+                memberHoldings = r.IsDBNull(20) ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(r.GetString(20))
             }, ct);
         }).RequireAuthorization();
 
